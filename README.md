@@ -96,8 +96,7 @@ commit to `master`.
 | Windows, x86-64 | MSVC 19.51 (Visual Studio 2026) | Supported |
 | Linux, x86-64 | GCC 13.3 | Supported |
 | macOS, Apple Silicon | Apple Clang 17 (Xcode 16.4) | Supported |
-| NVIDIA GPU, Windows | CUDA 13.5 | Supported |
-| NVIDIA GPU, Linux | CUDA 13.5 | Builds; not yet tested on a GPU |
+| NVIDIA GPU, Windows and Linux | CUDA 13.5 | Supported |
 
 On x86-64, the CPU needs AVX2 and FMA (Intel Haswell, AMD Zen or newer). Building requires CMake 3.25 or newer and
 Ninja. The GPU backend is optional and needs the CUDA Toolkit to build; the CUDA runtime is linked statically, so the
