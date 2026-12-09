@@ -8,6 +8,12 @@ on:
 permissions:
   contents: write
 
+env:
+  # the CUDA build: NVIDIA's redistributable archives of this release, and the GPUs it has machine code for (Turing to
+  # Blackwell), plus PTX for the GPUs after them
+  CUDA_REDIST: "13.5.1"
+  CUDA_ARCHITECTURES: "75-real;80-real;86-real;89-real;90-real;100-real;120-real;120-virtual"
+
 concurrency:
   group: build-${{ github.ref }}
   # master is never cancelled mid run, so a version release that has been created always gets its archives attached
@@ -86,18 +92,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # the C runtime linked in, so the executables start without the Visual C++ redistributable
+          # Windows and Linux are built with CUDA: the driver is loaded only when the GPU is used, so the same
+          # executables run on the CPU without one. The C runtime is linked in, so they start without the Visual C++
+          # redistributable
           - name: windows
             os: windows-latest
+            preset: cuda
+            tests: fast-cuda
             options: -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
             archive: cohear-windows-x64.zip
           # libstdc++ linked in, so they don't depend on the system's
           - name: linux
             os: ubuntu-24.04
+            preset: cuda
+            tests: fast-cuda
             options: '"-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc"'
             archive: cohear-linux-x64.tar.gz
           - name: macos
             os: macos-15
+            preset: release
+            tests: fast
             options: -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
             archive: cohear-macos-arm64.tar.gz
 
@@ -115,23 +129,86 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = "macOS" ]; then brew install ninja; else sudo apt-get install -y ninja-build; fi
 
+      # only the parts of the toolkit the build needs (about 120 MB, no installer), checked against NVIDIA's SHA-256
+      - name: Install the CUDA compiler
+        if: matrix.preset == 'cuda'
+        shell: bash
+        run: |
+          python=$(command -v python3 || command -v python)
+          "$python" -I - <<'EOF'
+          import hashlib, io, json, os, pathlib, tarfile, urllib.request, zipfile
+
+          base = "https://developer.download.nvidia.com/compute/cuda/redist/"
+          windows = os.environ["RUNNER_OS"] == "Windows"
+          platform = "windows-x86_64" if windows else "linux-x86_64"
+          parts = ["cuda_nvcc", "cuda_cudart", "cuda_crt", "libnvvm", "cccl"] + ([] if windows else ["cuda_culibos"])
+          release = json.load(urllib.request.urlopen(base + "redistrib_" + os.environ["CUDA_REDIST"] + ".json"))
+          root = pathlib.Path(os.environ["RUNNER_TEMP"], "cuda")
+
+          def unpack(name, data):
+              # each archive holds one top folder; its bin, include, lib and nvvm are merged into root
+              rest = pathlib.PurePosixPath(name).parts[1:]
+              if rest:
+                  out = root.joinpath(*rest)
+                  out.parent.mkdir(parents=True, exist_ok=True)
+                  out.write_bytes(data)
+
+          for part in parts:
+              entry = release[part][platform]
+              data = urllib.request.urlopen(base + entry["relative_path"]).read()
+              if hashlib.sha256(data).hexdigest() != entry["sha256"]:
+                  raise SystemExit(part + ": SHA-256 mismatch")
+              if windows:
+                  with zipfile.ZipFile(io.BytesIO(data)) as z:
+                      for info in z.infolist():
+                          if not info.is_dir():
+                              unpack(info.filename, z.read(info))
+              else:
+                  with tarfile.open(fileobj=io.BytesIO(data), mode="r:xz") as t:
+                      for member in t.getmembers():
+                          if member.isfile():
+                              unpack(member.name, t.extractfile(member).read())
+                          elif member.issym():
+                              rest = pathlib.PurePosixPath(member.name).parts[1:]
+                              link = root.joinpath(*rest)
+                              link.parent.mkdir(parents=True, exist_ok=True)
+                              link.symlink_to(member.linkname)
+              print(part, release[part]["version"])
+
+          if not windows:
+              for tool in (root / "bin").iterdir():
+                  tool.chmod(0o755)
+              for tool in (root / "nvvm" / "bin").iterdir():
+                  tool.chmod(0o755)
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              print("CUDA_ROOT=" + root.as_posix(), file=env)
+          EOF
+
       - name: Configure
         shell: bash
-        run: cmake --preset release ${{ matrix.options }}
+        run: |
+          cuda=()
+          if [ -n "${CUDA_ROOT:-}" ]; then
+            nvcc="$CUDA_ROOT/bin/nvcc"
+            if [ "$RUNNER_OS" = "Windows" ]; then nvcc="$nvcc.exe"; fi
+            cuda=("-DCMAKE_CUDA_COMPILER=$nvcc" "-DCUDAToolkit_ROOT=$CUDA_ROOT" "-DCMAKE_CUDA_ARCHITECTURES=$CUDA_ARCHITECTURES")
+          fi
+          cmake --preset ${{ matrix.preset }} ${{ matrix.options }} "${cuda[@]}"
 
       - name: Build
-        run: cmake --build --preset release
+        run: cmake --build --preset ${{ matrix.preset }}
 
+      # without a GPU on the runner, the CUDA tests report that and pass; the rest run on the CPU
       - name: Test
-        run: ctest --preset fast
+        run: ctest --preset ${{ matrix.tests }}
 
       - name: Package Linux and macOS
         if: runner.os != 'Windows'
         shell: bash
         run: |
           mkdir -p package/models
-          cp bin/release/cohear bin/release/cohear_server package/
-          cp -R bin/release/web package/
+          cp bin/${{ matrix.preset }}/cohear bin/${{ matrix.preset }}/cohear_server package/
+          cp -R bin/${{ matrix.preset }}/web package/
           cp README.md LICENSE package/
           cp tools/server/README.md package/SERVER.md
           tar -czf "${{ matrix.archive }}" -C package cohear cohear_server web models README.md SERVER.md LICENSE
@@ -141,8 +218,8 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path package/models | Out-Null
-          Copy-Item bin/release/cohear.exe, bin/release/cohear_server.exe, README.md, LICENSE package/
-          Copy-Item -Recurse bin/release/web package/
+          Copy-Item bin/${{ matrix.preset }}/cohear.exe, bin/${{ matrix.preset }}/cohear_server.exe, README.md, LICENSE package/
+          Copy-Item -Recurse bin/${{ matrix.preset }}/web package/
           Copy-Item tools/server/README.md package/SERVER.md
           # 7-Zip, not Compress-Archive, which leaves out the empty models folder
           7z a -tzip "${{ matrix.archive }}" ./package/*

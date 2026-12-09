@@ -82,11 +82,12 @@ cores would round the activations and lose the exact match with the reference.
 ### Download
 
 [Releases](https://github.com/5z3f/cohear/releases) has `cohear` and `cohear_server` for Windows (x86-64), Linux
-(x86-64) and macOS (Apple Silicon), built for the CPU; for the GPU, build with the `cuda` preset. Each archive has an
-empty `models` folder for the models below. The Linux build needs glibc 2.38 or newer (Ubuntu 24.04, Debian 13, Fedora
-39), and the macOS build macOS 14 or newer. The macOS binaries are not signed, so macOS blocks them when they are
-downloaded with a browser; `xattr -dr com.apple.quarantine <folder>` lets them run. The `nightly` release is built from
-every commit to `master`.
+(x86-64) and macOS (Apple Silicon). The Windows and Linux builds also run on an NVIDIA GPU with `--cuda`: a GeForce GTX
+16 or RTX 20 series or newer, with driver 580 or newer; without one they run on the CPU. Each archive has an empty
+`models` folder for the models below. The Linux build needs glibc 2.38 or newer (Ubuntu 24.04, Debian 13, Fedora 39),
+and the macOS build macOS 14 or newer. The macOS binaries are not signed, so macOS blocks them when they are downloaded
+with a browser; `xattr -dr com.apple.quarantine <folder>` lets them run. The `nightly` release is built from every
+commit to `master`.
 
 ### Requirements
 
@@ -95,7 +96,8 @@ every commit to `master`.
 | Windows, x86-64 | MSVC 19.51 (Visual Studio 2026) | Supported |
 | Linux, x86-64 | GCC 13.3 | Supported |
 | macOS, Apple Silicon | Apple Clang 17 (Xcode 16.4) | Supported |
-| NVIDIA GPU (Windows) | CUDA 13.5 | Supported |
+| NVIDIA GPU, Windows | CUDA 13.5 | Supported |
+| NVIDIA GPU, Linux | CUDA 13.5 | Builds; not yet tested on a GPU |
 
 On x86-64, the CPU needs AVX2 and FMA (Intel Haswell, AMD Zen or newer). Building requires CMake 3.25 or newer and
 Ninja. The GPU backend is optional and needs the CUDA Toolkit to build; the CUDA runtime is linked statically, so the

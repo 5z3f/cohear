@@ -62,6 +62,11 @@
       }
     },
     {
+      "name": "fast-cuda",
+      "inherits": "fast",
+      "configurePreset": "cuda"
+    },
+    {
       "name": "reference",
       "configurePreset": "release",
       "output": {
