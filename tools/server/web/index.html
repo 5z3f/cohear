@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>cohear</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="page">
+  <header class="head">
+    <div class="head-row">
+      <div class="identity">
+        <span class="logo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg></span>
+        <h1>cohear</h1>
+      </div>
+      <button type="button" class="round" id="theme" aria-label="Switch to the light theme">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </button>
+    </div>
+    <div class="facts" id="facts"><span><span class="dot"></span>Connecting</span></div>
+  </header>
+
+  <section class="metrics" aria-label="Metrics">
+    <div class="panel metric">
+      <div class="panel-head"><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Speed</span></div>
+      <div class="value" id="speed">-</div>
+      <div class="sub" id="speed-sub">times real time</div>
+    </div>
+    <div class="panel metric">
+      <div class="panel-head"><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>Latency</span></div>
+      <div class="value" id="latency">-</div>
+      <div class="sub" id="latency-sub">per live pass, median</div>
+    </div>
+    <div class="panel metric">
+      <div class="panel-head"><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12v-2"/><path d="M12 18v-2"/><path d="M16 12v-2"/><path d="M16 18v-2"/><path d="M2 11h1.5"/><path d="M20 18v-2"/><path d="M20.5 11H22"/><path d="M4 18v-2"/><path d="M8 12v-2"/><path d="M8 18v-2"/><rect x="2" y="6" width="20" height="10" rx="2"/></svg>Memory</span></div>
+      <div class="value" id="memory">-</div>
+      <div class="sub" id="memory-sub">&nbsp;</div>
+    </div>
+  </section>
+
+  <div class="columns">
+    <section class="panel work">
+      <div class="panel-head">
+        <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg>Transcribe</span>
+        <div class="pills" role="tablist" aria-label="Mode">
+          <button type="button" role="tab" data-mode="live" aria-selected="true">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg>Live</button>
+          <button type="button" role="tab" data-mode="file" aria-selected="false">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.835V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-.343"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M2 19a2 2 0 0 1 4 0v1a2 2 0 0 1-4 0v-4a6 6 0 0 1 12 0v4a2 2 0 0 1-4 0v-1a2 2 0 0 1 4 0"/></svg>File</button>
+        </div>
+      </div>
+
+      <form class="controls" id="live-controls">
+        <select id="source" aria-label="Audio source"></select>
+        <select id="live-language" class="languages" aria-label="Language"></select>
+        <button type="submit" class="primary" id="live">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><span>Start</span></button>
+      </form>
+
+      <form class="controls" id="file-controls" hidden>
+        <label class="drop" id="drop">
+          <input type="file" id="file" accept="audio/*">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg><span id="file-name">Choose or drop an audio file</span>
+        </label>
+        <select id="file-language" class="languages" aria-label="Language"></select>
+        <select id="mode" aria-label="Transcript mode">
+          <option value="verbatim">Verbatim</option>
+          <option value="clean">Clean</option>
+        </select>
+        <button type="submit" class="primary" id="transcribe">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><span>Transcribe</span></button>
+      </form>
+
+      <div class="meter"><div id="progress"></div></div>
+
+      <div class="transcript" id="transcript" aria-live="polite">
+        <p class="empty" id="placeholder">Pick a clip or the microphone and press Start. Grey words may still change.</p>
+        <p id="text" hidden><span id="settled"></span><span class="tentative" id="tentative"></span></p>
+      </div>
+
+      <div class="footnote" id="footnote"></div>
+      <p class="alert" id="error" hidden></p>
+    </section>
+
+    <section class="panel model">
+      <div class="panel-head"><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>Model</span></div>
+      <select id="model" aria-label="Model"></select>
+      <div class="field">
+        <span class="label">Device</span>
+        <div class="pills wide" role="radiogroup" aria-label="Device">
+          <button type="button" role="radio" data-device="cpu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>CPU</button>
+          <button type="button" role="radio" data-device="cuda"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17h18a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H2"/><path d="M2 21V3"/><path d="M7 17v3a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1v-3"/><circle cx="16" cy="11" r="2"/><circle cx="8" cy="11" r="2"/></svg>GPU</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">Precision</span>
+        <div class="pills wide" role="radiogroup" aria-label="Precision">
+          <button type="button" role="radio" data-precision="bf16">bf16</button>
+          <button type="button" role="radio" data-precision="int8">int8</button>
+        </div>
+      </div>
+      <button type="button" class="primary block" id="load">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Load model</span></button>
+      <p class="alert" id="load-error" hidden></p>
+      <dl class="details" id="details"></dl>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <span>Every number here comes from <a href="/v1/metrics" target="_blank" rel="noopener">/v1/metrics</a> and
+      <a href="/v1/health" target="_blank" rel="noopener">/v1/health</a>.</span>
+  </footer>
+</div>
+<!-- icons the script swaps in -->
+<template id="icon-moon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></template>
+<template id="icon-sun"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></template>
+<template id="icon-play"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg></template>
+<template id="icon-square"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/></svg></template>
+<template id="icon-loader-circle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg></template>
+<template id="icon-box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></template>
+<template id="icon-cpu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></template>
+<template id="icon-gpu"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17h18a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H2"/><path d="M2 21V3"/><path d="M7 17v3a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1v-3"/><circle cx="16" cy="11" r="2"/><circle cx="8" cy="11" r="2"/></svg></template>
+<script src="app.js"></script>
+</body>
+</html>

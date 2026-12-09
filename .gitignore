@@ -1,0 +1,12 @@
+build/
+bin/
+.vs/
+.venv/
+models/
+refdata/
+refdata-*/
+*.user
+*.pdb
+*.ilk
+__pycache__/
+testdata/

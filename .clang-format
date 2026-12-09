@@ -1,0 +1,37 @@
+# the style albedo's sources are written in: Allman braces, indented namespaces, 120 columns
+BasedOnStyle: LLVM
+Language: Cpp
+Standard: c++20
+
+IndentWidth: 4
+UseTab: Never
+ColumnLimit: 120
+
+BreakBeforeBraces: Allman
+IndentCaseLabels: true
+AccessModifierOffset: -4
+NamespaceIndentation: All
+FixNamespaceComments: false
+
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortLambdasOnASingleLine: Inline
+AllowShortBlocksOnASingleLine: Never
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: true
+RemoveBracesLLVM: true
+
+AlignAfterOpenBracket: DontAlign
+ContinuationIndentWidth: 4
+AllowAllArgumentsOnNextLine: false
+AllowAllParametersOfDeclarationOnNextLine: false
+
+BreakBeforeTernaryOperators: true
+AlignOperands: Align
+BreakTemplateDeclarations: Yes
+
+PointerAlignment: Right
+ReferenceAlignment: Right
+IncludeBlocks: Preserve
+SortIncludes: CaseSensitive

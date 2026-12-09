@@ -1,0 +1,172 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  # master is never cancelled mid run, so a version release that has been created always gets its archives attached
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  # recreate the rolling release (and, on a version bump, create the version release) before the platforms start, so
+  # every archive is attached to a tag that points at this commit
+  prepare-release:
+    name: Prepare releases
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
+
+    steps:
+      - name: Check out CMakeLists.txt
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: CMakeLists.txt
+          sparse-checkout-cone-mode: false
+
+      # a push to master that carries a version nobody has released yet also publishes a v<version> release; a re-run
+      # of that same commit attaches the archives again
+      - name: Detect a version bump
+        id: version
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(sed -n '/^project(cohear/,/)/s/^ *VERSION \([0-9][0-9.]*\)$/\1/p' CMakeLists.txt)
+          if [ -z "$version" ]; then
+            echo "the project VERSION was not found in CMakeLists.txt" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+          tag="v$version"
+          # gh api writes the error body to stdout on a 404, so a missing tag is told apart by the exit status
+          if ! tagged=$(gh api "repos/$GH_REPO/git/ref/tags/$tag" --jq .object.sha 2>/dev/null); then
+            tagged=""
+          fi
+          if [ -z "$tagged" ]; then
+            gh release create "$tag" \
+              --target "$GITHUB_SHA" \
+              --title "cohear $version" \
+              --generate-notes \
+              --latest
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          elif [ "$tagged" = "$GITHUB_SHA" ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Move the nightly tag to this commit
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete nightly --yes --cleanup-tag || true
+          gh release create nightly \
+            --target "$GITHUB_SHA" \
+            --title "Nightly build ${GITHUB_SHA:0:7}" \
+            --notes "Automatic build of master at ${GITHUB_SHA}. Windows, Linux and macOS archives are attached by the platform build jobs." \
+            --prerelease
+
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    needs: prepare-release
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # the C runtime linked in, so the executables start without the Visual C++ redistributable
+          - name: windows
+            os: windows-latest
+            options: -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+            archive: cohear-windows-x64.zip
+          # libstdc++ linked in, so they don't depend on the system's
+          - name: linux
+            os: ubuntu-24.04
+            options: '"-DCMAKE_EXE_LINKER_FLAGS=-static-libstdc++ -static-libgcc"'
+            archive: cohear-linux-x64.tar.gz
+          - name: macos
+            os: macos-15
+            options: -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
+            archive: cohear-macos-arm64.tar.gz
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install Ninja
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then brew install ninja; else sudo apt-get install -y ninja-build; fi
+
+      - name: Configure
+        shell: bash
+        run: cmake --preset release ${{ matrix.options }}
+
+      - name: Build
+        run: cmake --build --preset release
+
+      - name: Test
+        run: ctest --preset fast
+
+      - name: Package Linux and macOS
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p package/models
+          cp bin/release/cohear bin/release/cohear_server package/
+          cp -R bin/release/web package/
+          cp README.md LICENSE package/
+          cp tools/server/README.md package/SERVER.md
+          tar -czf "${{ matrix.archive }}" -C package cohear cohear_server web models README.md SERVER.md LICENSE
+
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path package/models | Out-Null
+          Copy-Item bin/release/cohear.exe, bin/release/cohear_server.exe, README.md, LICENSE package/
+          Copy-Item -Recurse bin/release/web package/
+          Copy-Item tools/server/README.md package/SERVER.md
+          # 7-Zip, not Compress-Archive, which leaves out the empty models folder
+          7z a -tzip "${{ matrix.archive }}" ./package/*
+
+      - name: Upload archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.archive }}
+          path: ${{ matrix.archive }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Attach archive to nightly release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload nightly "${{ matrix.archive }}" --clobber
+
+      - name: Attach archive to version release
+        if: needs.prepare-release.outputs.release == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "v${{ needs.prepare-release.outputs.version }}" "${{ matrix.archive }}" --clobber
