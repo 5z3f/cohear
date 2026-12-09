@@ -176,6 +176,9 @@ jobs:
               print(part, release[part]["version"])
 
           if not windows:
+              # nvcc looks for the libraries in lib64 on Linux; the archives put them in lib
+              if not (root / "lib64").exists():
+                  (root / "lib64").symlink_to("lib")
               for tool in (root / "bin").iterdir():
                   tool.chmod(0o755)
               for tool in (root / "nvvm" / "bin").iterdir():

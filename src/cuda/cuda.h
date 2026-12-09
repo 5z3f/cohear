@@ -13,6 +13,8 @@
 // this header is C++20 and includes no CUDA header, so the host code that drives the kernels needs neither
 namespace cohear::cuda
 {
+    // whether the NVIDIA driver is installed (its library loads)
+    [[nodiscard]] bool driver_present() noexcept;
     // picks the device and creates the stream; false (see error()) when there is no usable GPU
     [[nodiscard]] bool init(int device = 0);
     // "NVIDIA GeForce RTX 3050 Laptop GPU, compute 8.6, 4.0 GB"

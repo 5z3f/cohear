@@ -97,6 +97,7 @@ if(COHEAR_CUDA)
     enable_language(CUDA)
     find_package(CUDAToolkit REQUIRED)
     target_sources(cohear PRIVATE
+        src/cuda/driver.cpp
         src/cuda/runtime.cu
         src/cuda/kernels.cu
         src/cuda/gemm.cu
@@ -114,7 +115,7 @@ if(COHEAR_CUDA)
         $<$<COMPILE_LANGUAGE:CUDA>:-fmad=false --Werror all-warnings>
         $<$<AND:$<COMPILE_LANGUAGE:CUDA>,$<BOOL:${MSVC}>>:-Xcompiler=/utf-8>
     )
-    target_link_libraries(cohear PUBLIC CUDA::cudart_static)
+    target_link_libraries(cohear PUBLIC CUDA::cudart_static PRIVATE ${CMAKE_DL_LIBS})
 else()
     target_sources(cohear PRIVATE src/model/no_cuda_backend.cpp)
 endif()

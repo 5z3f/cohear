@@ -58,6 +58,11 @@ namespace cohear::cuda
         state &s = global();
         if (s.stream != nullptr)
             return s.error.empty();
+        if (!driver_present())
+        {
+            s.error = "no NVIDIA driver";
+            return false;
+        }
         int count = 0;
         if (!check(cudaGetDeviceCount(&count), "cudaGetDeviceCount"))
             return false;
